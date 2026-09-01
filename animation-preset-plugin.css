@@ -847,3 +847,49 @@ body.elementor-editor-active .text-reveal:not([data-supercraft-preview-play="yes
   opacity: 1 !important;
   visibility: visible !important;
 }
+
+/* ================================
+   ELEMENTOR STICKY SPACER DEFENSE
+   Elementor Pro clones sticky containers ($element.clone()) into .elementor-sticky__spacer
+   to preserve layout scroll height. This clones background videos, canvas, and fallback images.
+   When a custom z-index is set on either the parent or inner container, both the active element
+   and the spacer share that z-index. Because the spacer is inserted after the active element in DOM,
+   it stacks ON TOP of the active sticky container, causing the frozen first frame to scroll over
+   the scrubbing video.
+   These rules ensure .elementor-sticky__spacer is completely invisible and never renders media.
+=================================== */
+.elementor-sticky__spacer {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  background-image: none !important;
+  background-color: transparent !important;
+  z-index: -1 !important;
+}
+
+.elementor-sticky__spacer * {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+/* Explicitly hide any media or video containers inside spacers with maximum specificity */
+.elementor-sticky__spacer video,
+.elementor-sticky__spacer canvas,
+.elementor-sticky__spacer .elementor-background-video-container,
+.elementor-sticky__spacer .elementor-background-slideshow,
+.elementor-sticky__spacer video.elementor-background-video-hosted,
+.elementor-sticky__spacer .video-gsap-init video,
+.elementor-sticky__spacer .video-gsap-init video.elementor-background-video-hosted {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+/* Ensure active sticky container always stays above any spacer even with custom z-index */
+.elementor-sticky--active {
+  z-index: calc(var(--z-index, 1) + 99) !important;
+}
+

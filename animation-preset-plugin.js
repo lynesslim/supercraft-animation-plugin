@@ -2083,8 +2083,49 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
       });
     }
 
+    // ── Neutralize Elementor Sticky Spacers ──────────────────────
+    // When Elementor sticky is enabled with "Stay In Column", it clones the
+    // entire container DOM tree into .elementor-sticky__spacer. This duplicates
+    // background videos and fallback frames. When custom z-index is set,
+    // the spacer can stack above the active sticky element and scroll over it.
+    function cleanupElementorStickySpacers() {
+      const spacers = document.querySelectorAll('.elementor-sticky__spacer');
+      spacers.forEach((spacer) => {
+        const duplicates = spacer.querySelectorAll('video, canvas, .elementor-background-video-container');
+        duplicates.forEach((el) => el.remove());
+        spacer.style.setProperty('background-image', 'none', 'important');
+        spacer.style.setProperty('visibility', 'hidden', 'important');
+      });
+    }
+
+    cleanupElementorStickySpacers();
+
+    if (!window._supercraftStickySpacerObserver) {
+      window._supercraftStickySpacerObserver = new MutationObserver((mutations) => {
+        let shouldClean = false;
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType === 1 && (node.classList?.contains('elementor-sticky__spacer') || node.querySelector?.('.elementor-sticky__spacer'))) {
+              shouldClean = true;
+              break;
+            }
+          }
+          if (shouldClean) break;
+        }
+        if (shouldClean) {
+          cleanupElementorStickySpacers();
+        }
+      });
+      window._supercraftStickySpacerObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
     // ── Per-container setup ─────────────────────────────────────
     videoContainers.forEach((container) => {
+      // Never initialize inside an Elementor sticky placeholder/spacer clone
+      if (container.closest('.elementor-sticky__spacer') || container.classList.contains('elementor-sticky__spacer')) {
+        return;
+      }
+
       if (container.dataset.videoGsapInit === 'true') return;
 
       const video = container.querySelector('video');
