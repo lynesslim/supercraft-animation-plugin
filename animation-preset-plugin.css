@@ -888,8 +888,3 @@ body.elementor-editor-active .text-reveal:not([data-supercraft-preview-play="yes
   opacity: 0 !important;
 }
 
-/* Ensure active sticky container always stays above any spacer even with custom z-index */
-.elementor-sticky--active {
-  z-index: calc(var(--z-index, 1) + 99) !important;
-}
-
