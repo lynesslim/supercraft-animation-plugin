@@ -2400,13 +2400,34 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
           }
         }
 
-        function onMouseMove(e) {
+        let isInside = false;
+
+        function onGlobalMouseMove(e) {
           const rect = container.getBoundingClientRect();
-          if (rect.width <= 0) return;
-          const rawProgress = (e.clientX - rect.left) / rect.width;
-          const progress = Math.min(Math.max(rawProgress, 0), 1);
-          const targetT = progress * duration;
-          seekTo(targetT, smoothing);
+          if (rect.width <= 0 || rect.height <= 0) return;
+          // Viewport visibility check
+          if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+
+          const clientX = e.clientX;
+          const clientY = e.clientY;
+
+          const insideNow = (
+            clientX >= rect.left &&
+            clientX <= rect.right &&
+            clientY >= rect.top &&
+            clientY <= rect.bottom
+          );
+
+          if (insideNow) {
+            isInside = true;
+            const rawProgress = (clientX - rect.left) / rect.width;
+            const progress = Math.min(Math.max(rawProgress, 0), 1);
+            const targetT = progress * duration;
+            seekTo(targetT, smoothing);
+          } else if (isInside) {
+            isInside = false;
+            onMouseLeave();
+          }
         }
 
         function onMouseLeave() {
@@ -2414,30 +2435,60 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
           seekTo(defaultTime, leaveSmoothing);
         }
 
-        function onTouchMove(e) {
-          if (e.touches && e.touches.length > 0) {
-            const touch = e.touches[0];
-            const rect = container.getBoundingClientRect();
-            if (rect.width <= 0) return;
+        function onDocMouseLeave() {
+          if (isInside) {
+            isInside = false;
+            onMouseLeave();
+          }
+        }
+
+        function onGlobalTouchMove(e) {
+          if (!e.touches || e.touches.length === 0) return;
+          const touch = e.touches[0];
+          const rect = container.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+
+          const insideNow = (
+            touch.clientX >= rect.left &&
+            touch.clientX <= rect.right &&
+            touch.clientY >= rect.top &&
+            touch.clientY <= rect.bottom
+          );
+
+          if (insideNow) {
+            isInside = true;
             const rawProgress = (touch.clientX - rect.left) / rect.width;
             const progress = Math.min(Math.max(rawProgress, 0), 1);
             const targetT = progress * duration;
             seekTo(targetT, smoothing);
+          } else if (isInside) {
+            isInside = false;
+            onMouseLeave();
           }
         }
 
-        container.addEventListener('mousemove', onMouseMove);
-        container.addEventListener('mouseleave', onMouseLeave);
-        container.addEventListener('touchmove', onTouchMove, { passive: true });
-        container.addEventListener('touchend', onMouseLeave, { passive: true });
-        container.addEventListener('touchcancel', onMouseLeave, { passive: true });
+        function onGlobalTouchEnd() {
+          if (isInside) {
+            isInside = false;
+            onMouseLeave();
+          }
+        }
+
+        window.addEventListener('mousemove', onGlobalMouseMove, { capture: true, passive: true });
+        document.addEventListener('mouseleave', onDocMouseLeave, { passive: true });
+        window.addEventListener('blur', onDocMouseLeave, { passive: true });
+        window.addEventListener('touchmove', onGlobalTouchMove, { capture: true, passive: true });
+        window.addEventListener('touchend', onGlobalTouchEnd, { passive: true });
+        window.addEventListener('touchcancel', onGlobalTouchEnd, { passive: true });
 
         container._supercraftVideoCleanup = function() {
-          container.removeEventListener('mousemove', onMouseMove);
-          container.removeEventListener('mouseleave', onMouseLeave);
-          container.removeEventListener('touchmove', onTouchMove);
-          container.removeEventListener('touchend', onMouseLeave);
-          container.removeEventListener('touchcancel', onMouseLeave);
+          window.removeEventListener('mousemove', onGlobalMouseMove, true);
+          document.removeEventListener('mouseleave', onDocMouseLeave);
+          window.removeEventListener('blur', onDocMouseLeave);
+          window.removeEventListener('touchmove', onGlobalTouchMove, true);
+          window.removeEventListener('touchend', onGlobalTouchEnd);
+          window.removeEventListener('touchcancel', onGlobalTouchEnd);
           if (scrubTween) {
             scrubTween.kill();
             scrubTween = null;
