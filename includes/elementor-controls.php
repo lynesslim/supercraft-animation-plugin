@@ -1194,6 +1194,42 @@ $supercraft_controls_callback = function ($element, $section_id) {
     );
 
     $element->add_control(
+        'supercraft_video_start_frame',
+        [
+            'label' => __('Start Frame (%)', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 0,
+            'max' => 100,
+            'step' => 1,
+            'default' => '',
+            'description' => __('Optional. Position video starts at on load before animating into the default frame (0-100%).', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'video-gsap',
+                'supercraft_video_preset' => 'horizontal-scrub',
+            ],
+        ]
+    );
+
+    $element->add_control(
+        'supercraft_video_intro_duration',
+        [
+            'label' => __('Entrance Duration (s)', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 0.1,
+            'max' => 10,
+            'step' => 0.1,
+            'default' => 1.2,
+            'description' => __('Duration in seconds for the entrance animation from start frame to default frame.', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'video-gsap',
+                'supercraft_video_preset' => 'horizontal-scrub',
+            ],
+        ]
+    );
+
+    $element->add_control(
         'supercraft_video_fetch_delay',
         [
             'label' => __('Fetch Buffer Delay (ms)', 'supercraft-anim'),

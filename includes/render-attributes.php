@@ -423,6 +423,12 @@ function supercraft_apply_attrs($element) {
             if (isset($settings['supercraft_video_default_frame']) && $settings['supercraft_video_default_frame'] !== '') {
                 $data_attrs['data-video-default-frame'] = esc_attr($settings['supercraft_video_default_frame']);
             }
+            if (isset($settings['supercraft_video_start_frame']) && $settings['supercraft_video_start_frame'] !== '') {
+                $data_attrs['data-video-start-frame'] = esc_attr($settings['supercraft_video_start_frame']);
+            }
+            if (isset($settings['supercraft_video_intro_duration']) && $settings['supercraft_video_intro_duration'] !== '') {
+                $data_attrs['data-video-intro-duration'] = esc_attr($settings['supercraft_video_intro_duration']);
+            }
             if ($settings['supercraft_video_fetch_delay'] !== '' && $settings['supercraft_video_fetch_delay'] !== null) {
                 $data_attrs['data-video-fetch-delay'] = esc_attr($settings['supercraft_video_fetch_delay']);
             }

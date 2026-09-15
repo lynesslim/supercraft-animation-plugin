@@ -2182,6 +2182,14 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
       const defaultFramePercent = (defaultFrameRaw !== undefined && defaultFrameRaw !== '' && !isNaN(parseFloat(defaultFrameRaw)))
         ? parseFloat(defaultFrameRaw)
         : 50;
+      const startFrameRaw = container.dataset.videoStartFrame;
+      const startFramePercent = (startFrameRaw !== undefined && startFrameRaw !== '' && !isNaN(parseFloat(startFrameRaw)))
+        ? parseFloat(startFrameRaw)
+        : null;
+      const introDurationRaw = container.dataset.videoIntroDuration;
+      const introDuration = (introDurationRaw !== undefined && introDurationRaw !== '' && !isNaN(parseFloat(introDurationRaw)))
+        ? parseFloat(introDurationRaw)
+        : 1.2;
 
       // ── Canvas Setup for Mobile ────────────────────────────────
       let canvas = null;
@@ -2334,11 +2342,18 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
 
         console.log('[Video GSAP] Setting up horizontal mouse scrub with duration:', duration, 'defaultFrame:', defaultFramePercent);
 
-        const clampedPercent = Math.min(Math.max(defaultFramePercent, 0), 100);
-        const defaultTime = (clampedPercent / 100) * duration;
+        const clampedDefaultPercent = Math.min(Math.max(defaultFramePercent, 0), 100);
+        const defaultTime = (clampedDefaultPercent / 100) * duration;
 
-        const proxy = { t: defaultTime };
-        targetTime = defaultTime;
+        const hasStartFrame = (startFramePercent !== null && !isNaN(startFramePercent));
+        const clampedStartPercent = hasStartFrame
+          ? Math.min(Math.max(startFramePercent, 0), 100)
+          : clampedDefaultPercent;
+        const startTime = (clampedStartPercent / 100) * duration;
+        const initialTime = hasStartFrame ? startTime : defaultTime;
+
+        const proxy = { t: initialTime };
+        targetTime = initialTime;
 
         function applyProxyTime() {
           targetTime = proxy.t;
@@ -2358,27 +2373,34 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
           }
         }
 
-        // Apply initial default frame position
-        function applyInitialFrame() {
-          if (video.readyState >= 2) {
+        // Apply initial frame position and trigger optional entrance animation
+        function applyInitialFrame(onReady) {
+          function setInitialTime() {
             try {
-              video.currentTime = defaultTime;
+              video.currentTime = initialTime;
             } catch (e) {}
             if (useCanvas) renderFrame();
+            if (typeof onReady === 'function') onReady();
+          }
+
+          if (video.readyState >= 2) {
+            setInitialTime();
           } else {
             const onInitialReady = () => {
               video.removeEventListener('loadeddata', onInitialReady);
               video.removeEventListener('canplay', onInitialReady);
-              try {
-                video.currentTime = defaultTime;
-              } catch (e) {}
-              if (useCanvas) renderFrame();
+              setInitialTime();
             };
             video.addEventListener('loadeddata', onInitialReady, { once: true });
             video.addEventListener('canplay', onInitialReady, { once: true });
           }
         }
-        applyInitialFrame();
+
+        applyInitialFrame(() => {
+          if (hasStartFrame && !isInside && Math.abs(startTime - defaultTime) > 0.01) {
+            seekTo(defaultTime, introDuration);
+          }
+        });
 
         let scrubTween = null;
         function seekTo(targetT, animDuration) {

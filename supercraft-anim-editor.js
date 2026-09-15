@@ -749,6 +749,12 @@ function applyStartStateFromStyles(el) {
         if (settings.supercraft_video_default_frame !== '' && settings.supercraft_video_default_frame !== null && settings.supercraft_video_default_frame !== undefined) {
           $el.attr('data-video-default-frame', settings.supercraft_video_default_frame);
         }
+        if (settings.supercraft_video_start_frame !== '' && settings.supercraft_video_start_frame !== null && settings.supercraft_video_start_frame !== undefined) {
+          $el.attr('data-video-start-frame', settings.supercraft_video_start_frame);
+        }
+        if (settings.supercraft_video_intro_duration !== '' && settings.supercraft_video_intro_duration !== null && settings.supercraft_video_intro_duration !== undefined) {
+          $el.attr('data-video-intro-duration', settings.supercraft_video_intro_duration);
+        }
         if (settings.supercraft_video_fetch_delay !== '' && settings.supercraft_video_fetch_delay !== null) {
           $el.attr('data-video-fetch-delay', settings.supercraft_video_fetch_delay);
         }
