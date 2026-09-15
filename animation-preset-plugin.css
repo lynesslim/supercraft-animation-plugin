@@ -848,6 +848,10 @@ body.elementor-editor-active .text-reveal:not([data-supercraft-preview-play="yes
   visibility: visible !important;
 }
 
+.video-gsap-horizontal-scrub {
+  touch-action: pan-y;
+}
+
 /* ================================
    ELEMENTOR STICKY SPACER DEFENSE
    Elementor Pro clones sticky containers ($element.clone()) into .elementor-sticky__spacer

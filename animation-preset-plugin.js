@@ -2134,9 +2134,15 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
       }
 
       const isScrollScrub = container.classList.contains('video-gsap-scroll-scrub');
-      if (!isScrollScrub) {
+      const isHorizontalScrub = container.classList.contains('video-gsap-horizontal-scrub');
+      if (!isScrollScrub && !isHorizontalScrub) {
         container.dataset.videoGsapInit = 'true';
         return;
+      }
+
+      if (container._supercraftVideoCleanup) {
+        container._supercraftVideoCleanup();
+        delete container._supercraftVideoCleanup;
       }
 
       container.dataset.videoGsapInit = 'true';
@@ -2172,6 +2178,10 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
       const scrollEnd   = container.dataset.videoScrollEnd   || 'bottom bottom';
       const fetchDelay  = parseInt(container.dataset.videoFetchDelay || '1000', 10);
       const smoothing   = parseFloat(container.dataset.videoScrubSmoothing || '0.5');
+      const defaultFrameRaw = container.dataset.videoDefaultFrame;
+      const defaultFramePercent = (defaultFrameRaw !== undefined && defaultFrameRaw !== '' && !isNaN(parseFloat(defaultFrameRaw)))
+        ? parseFloat(defaultFrameRaw)
+        : 50;
 
       // ── Canvas Setup for Mobile ────────────────────────────────
       let canvas = null;
@@ -2215,8 +2225,8 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
         video.style.setProperty('position', 'absolute', 'important');
         video.style.setProperty('left', '-99999px', 'important');
         video.style.setProperty('top', '0', 'important');
-        video.style.setProperty('width', '1px', 'important');
-        video.style.setProperty('height', '1px', 'important');
+        video.style.width = '1px';
+        video.style.height = '1px';
         video.style.setProperty('opacity', '0.001', 'important');
         video.style.setProperty('pointer-events', 'none', 'important');
 
@@ -2315,6 +2325,126 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
         });
       }
 
+      // ── Build Horizontal Mouse Scrub ──────────────────────────
+      function setupHorizontalScrub(duration) {
+        if (!duration || !isFinite(duration) || duration <= 0) {
+          console.warn('[Video GSAP] Invalid duration for horizontal scrub:', duration);
+          return;
+        }
+
+        console.log('[Video GSAP] Setting up horizontal mouse scrub with duration:', duration, 'defaultFrame:', defaultFramePercent);
+
+        const clampedPercent = Math.min(Math.max(defaultFramePercent, 0), 100);
+        const defaultTime = (clampedPercent / 100) * duration;
+
+        const proxy = { t: defaultTime };
+        targetTime = defaultTime;
+
+        function applyProxyTime() {
+          targetTime = proxy.t;
+          if (!useCanvas) {
+            if (video.readyState >= 2 && Math.abs(video.currentTime - targetTime) > 0.01) {
+              try {
+                video.currentTime = targetTime;
+              } catch (e) {
+                console.error('[Video GSAP] currentTime update failed:', e);
+              }
+            }
+          } else {
+            if (!rafPending) {
+              rafPending = true;
+              requestAnimationFrame(smoothSeek);
+            }
+          }
+        }
+
+        // Apply initial default frame position
+        function applyInitialFrame() {
+          if (video.readyState >= 2) {
+            try {
+              video.currentTime = defaultTime;
+            } catch (e) {}
+            if (useCanvas) renderFrame();
+          } else {
+            const onInitialReady = () => {
+              video.removeEventListener('loadeddata', onInitialReady);
+              video.removeEventListener('canplay', onInitialReady);
+              try {
+                video.currentTime = defaultTime;
+              } catch (e) {}
+              if (useCanvas) renderFrame();
+            };
+            video.addEventListener('loadeddata', onInitialReady, { once: true });
+            video.addEventListener('canplay', onInitialReady, { once: true });
+          }
+        }
+        applyInitialFrame();
+
+        let scrubTween = null;
+        function seekTo(targetT, animDuration) {
+          if (animDuration > 0) {
+            scrubTween = gsap.to(proxy, {
+              t: targetT,
+              duration: animDuration,
+              ease: 'power2.out',
+              overwrite: 'auto',
+              onUpdate: applyProxyTime
+            });
+          } else {
+            if (scrubTween) {
+              scrubTween.kill();
+              scrubTween = null;
+            }
+            proxy.t = targetT;
+            applyProxyTime();
+          }
+        }
+
+        function onMouseMove(e) {
+          const rect = container.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const rawProgress = (e.clientX - rect.left) / rect.width;
+          const progress = Math.min(Math.max(rawProgress, 0), 1);
+          const targetT = progress * duration;
+          seekTo(targetT, smoothing);
+        }
+
+        function onMouseLeave() {
+          const leaveSmoothing = Math.max(smoothing, 0.5);
+          seekTo(defaultTime, leaveSmoothing);
+        }
+
+        function onTouchMove(e) {
+          if (e.touches && e.touches.length > 0) {
+            const touch = e.touches[0];
+            const rect = container.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const rawProgress = (touch.clientX - rect.left) / rect.width;
+            const progress = Math.min(Math.max(rawProgress, 0), 1);
+            const targetT = progress * duration;
+            seekTo(targetT, smoothing);
+          }
+        }
+
+        container.addEventListener('mousemove', onMouseMove);
+        container.addEventListener('mouseleave', onMouseLeave);
+        container.addEventListener('touchmove', onTouchMove, { passive: true });
+        container.addEventListener('touchend', onMouseLeave, { passive: true });
+        container.addEventListener('touchcancel', onMouseLeave, { passive: true });
+
+        container._supercraftVideoCleanup = function() {
+          container.removeEventListener('mousemove', onMouseMove);
+          container.removeEventListener('mouseleave', onMouseLeave);
+          container.removeEventListener('touchmove', onTouchMove);
+          container.removeEventListener('touchend', onMouseLeave);
+          container.removeEventListener('touchcancel', onMouseLeave);
+          if (scrubTween) {
+            scrubTween.kill();
+            scrubTween = null;
+          }
+        };
+      }
+
       // ── Wait for video metadata ───────────────────────────────
       let timelineInitialized = false;
       function initTimeline() {
@@ -2326,7 +2456,11 @@ const lineByLine = parseBool(wrapper.dataset.scrollFillLine || 'false');
         }
         timelineInitialized = true;
         console.log('[Video GSAP] Timeline initialized. Duration:', dur);
-        setupTimeline(dur);
+        if (isScrollScrub) {
+          setupTimeline(dur);
+        } else if (isHorizontalScrub) {
+          setupHorizontalScrub(dur);
+        }
         if (useCanvas) {
           // Render initial frame
           setTimeout(renderFrame, 200);
@@ -3808,6 +3942,7 @@ const activeIdleTimelines = new Map();
   window.initAdvancedAnimations = initAdvancedAnimations;
   window.initTextReveal = initTextReveal;
   window.initScrollBgColor = initScrollBgColor;
+  window.initVideoGSAP = initVideoGSAP;
 
   // Listen for re-init requests posted from the Elementor editor (main window → iframe)
   window.addEventListener('message', function (e) {
@@ -3826,6 +3961,10 @@ const activeIdleTimelines = new Map();
     document.querySelectorAll(
       '[data-scroll-transform-init],[data-scroll-transform-scrub-init],[data-image-reveal-init],[data-container-reveal-init],[data-video-gsap-init],[data-scroll-fill-init],[data-anim-init],[data-advanced-init],[data-st-init],[data-text-reveal-init],[data-scroll-bg-color-init]'
     ).forEach(function (el) {
+      if (el._supercraftVideoCleanup) {
+        el._supercraftVideoCleanup();
+        delete el._supercraftVideoCleanup;
+      }
       delete el.dataset.scrollTransformInit;
       delete el.dataset.scrollTransformScrubInit;
       delete el.dataset.imageRevealInit;

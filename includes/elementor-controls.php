@@ -1137,6 +1137,7 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'type' => \Elementor\Controls_Manager::SELECT,
             'options' => [
                 'scroll-scrub' => __('Scroll Scrub Background Video', 'supercraft-anim'),
+                'horizontal-scrub' => __('Horizontal Scrub (Mouse Track)', 'supercraft-anim'),
             ],
             'default' => 'scroll-scrub',
             'frontend_available' => false,
@@ -1155,6 +1156,7 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'frontend_available' => false,
             'condition' => [
                 'supercraft_anim_category' => 'video-gsap',
+                'supercraft_video_preset' => 'scroll-scrub',
             ],
         ]
     );
@@ -1168,6 +1170,25 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'frontend_available' => false,
             'condition' => [
                 'supercraft_anim_category' => 'video-gsap',
+                'supercraft_video_preset' => 'scroll-scrub',
+            ],
+        ]
+    );
+
+    $element->add_control(
+        'supercraft_video_default_frame',
+        [
+            'label' => __('Default Frame (%)', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'min' => 0,
+            'max' => 100,
+            'step' => 1,
+            'default' => 50,
+            'description' => __('Video scrub position (0-100%) when idle and returned to when mouse leaves container.', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'video-gsap',
+                'supercraft_video_preset' => 'horizontal-scrub',
             ],
         ]
     );

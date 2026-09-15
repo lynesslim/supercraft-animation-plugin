@@ -91,6 +91,7 @@ function applyStartStateFromStyles(el) {
     'container-reveal-block-curtain',
     'video-gsap-init',
     'video-gsap-scroll-scrub',
+    'video-gsap-horizontal-scrub',
     'scroll-fill-text',
     'fade-left',
     'fade-right',
@@ -733,14 +734,20 @@ function applyStartStateFromStyles(el) {
 
       case 'video-gsap':
         $el.addClass('video-gsap-init');
-        if (settings.supercraft_video_preset === 'scroll-scrub' || !settings.supercraft_video_preset) {
+        const videoPreset = settings.supercraft_video_preset || 'scroll-scrub';
+        if (videoPreset === 'scroll-scrub') {
           $el.addClass('video-gsap-scroll-scrub');
+        } else if (videoPreset === 'horizontal-scrub') {
+          $el.addClass('video-gsap-horizontal-scrub');
         }
         if (settings.supercraft_video_scroll_start) {
           $el.attr('data-video-scroll-start', settings.supercraft_video_scroll_start);
         }
         if (settings.supercraft_video_scroll_end) {
           $el.attr('data-video-scroll-end', settings.supercraft_video_scroll_end);
+        }
+        if (settings.supercraft_video_default_frame !== '' && settings.supercraft_video_default_frame !== null && settings.supercraft_video_default_frame !== undefined) {
+          $el.attr('data-video-default-frame', settings.supercraft_video_default_frame);
         }
         if (settings.supercraft_video_fetch_delay !== '' && settings.supercraft_video_fetch_delay !== null) {
           $el.attr('data-video-fetch-delay', settings.supercraft_video_fetch_delay);
