@@ -242,14 +242,14 @@ function supercraft_apply_attrs($element) {
                 $isMaskUp = ($variant === 'mask-up');
                 
                 if ($isMaskUp) {
-                    $offsetDefault = 115; // Specific offset for mask-up to push out of bounds
+                    $offsetDefault = '110%';
                 }
                 
                 $blurDefault = $isBlurVariant
                     ? ($preset === 'light' ? 10 : ($preset === 'dramatic' ? 20 : 15))
                     : null;
-                $styles[] = ($isWord ? '--word-offset-x' : '--char-offset-x') . ':' . ($isMaskUp ? 0 : $offsetDefault) . 'px';
-                $styles[] = ($isWord ? '--word-offset-y' : '--char-offset-y') . ':' . ($isOffsetY ? $offsetDefault : 0) . 'px';
+                $styles[] = ($isWord ? '--word-offset-x' : '--char-offset-x') . ':' . ($isMaskUp ? '0px' : $offsetDefault . 'px');
+                $styles[] = ($isWord ? '--word-offset-y' : '--char-offset-y') . ':' . ($isOffsetY ? ($isMaskUp ? '110%' : $offsetDefault . 'px') : '0px');
                 $styles[] = ($isWord ? '--word-stagger' : '--char-stagger') . ':' . $staggerDefault . 's';
                 $styles[] = ($isWord ? '--word-duration' : '--char-duration') . ':' . $durationDefault . 's';
                 $styles[] = ($isWord ? '--word-opacity-start' : '--char-opacity-start') . ':' . ($isMaskUp ? '1' : '0');

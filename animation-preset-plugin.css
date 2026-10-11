@@ -744,16 +744,45 @@ body.elementor-editor-active .text-reveal:not([data-supercraft-preview-play="yes
 .split-text-char-mask-up-scroll,
 .split-text-word-mask-up,
 .split-text-word-mask-up-scroll {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
   position: relative;
   z-index: 1;
 }
 
-.split-text-char-mask-up .char,
-.split-text-char-mask-up-scroll .char,
-.split-text-word-mask-up .word,
-.split-text-word-mask-up-scroll .word {
-  transform: translateY(var(--char-offset-y, 115px));
+.split-text-char-mask-up .line,
+.split-text-char-mask-up-scroll .line,
+.split-text-word-mask-up .line,
+.split-text-word-mask-up-scroll .line {
+  overflow: hidden !important;
+  display: block;
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
+}
+
+body:not(.elementor-editor-active) .split-text-char-mask-up .char,
+body:not(.elementor-editor-active) .split-text-char-mask-up-scroll .char {
+  transform: translateY(var(--char-offset-y, 110%));
+}
+
+body:not(.elementor-editor-active) .split-text-word-mask-up .word,
+body:not(.elementor-editor-active) .split-text-word-mask-up-scroll .word {
+  transform: translateY(var(--word-offset-y, 110%));
+}
+
+body.elementor-editor-active .split-text-char-mask-up:not([data-supercraft-preview-play="yes"]) .char,
+body.elementor-editor-active .split-text-char-mask-up-scroll:not([data-supercraft-preview-play="yes"]) .char,
+body.elementor-editor-active .split-text-word-mask-up:not([data-supercraft-preview-play="yes"]) .word,
+body.elementor-editor-active .split-text-word-mask-up-scroll:not([data-supercraft-preview-play="yes"]) .word {
+  transform: none !important;
+}
+
+body.elementor-editor-active .split-text-char-mask-up[data-supercraft-preview-play="yes"] .char,
+body.elementor-editor-active .split-text-char-mask-up-scroll[data-supercraft-preview-play="yes"] .char {
+  transform: translateY(var(--char-offset-y, 110%));
+}
+
+body.elementor-editor-active .split-text-word-mask-up[data-supercraft-preview-play="yes"] .word,
+body.elementor-editor-active .split-text-word-mask-up-scroll[data-supercraft-preview-play="yes"] .word {
+  transform: translateY(var(--word-offset-y, 110%));
 }
 
 /* Hover Zoom Background Image Animation */

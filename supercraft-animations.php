@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Superanimate GSAP Elementor
  * Description: GSAP-based animation presets with Elementor controls.
- * Version: 0.6.5
+ * Version: 0.6.6
  * Author: Supercraft
  */
 

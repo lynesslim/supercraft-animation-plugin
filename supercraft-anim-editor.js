@@ -607,7 +607,7 @@ function applyStartStateFromStyles(el) {
           
           if (isMaskUp) {
             applyOffsetX = 0;
-            applyOffsetY = 115;
+            applyOffsetY = '110%';
           }
 
           const blurDefault = isBlurVariant
@@ -616,7 +616,7 @@ function applyStartStateFromStyles(el) {
           
           const prefix = isWord ? '--word-' : '--char-';
           styles.push(`${prefix}offset-x:${applyOffsetX}px`);
-          styles.push(`${prefix}offset-y:${applyOffsetY}px`);
+          styles.push(`${prefix}offset-y:${isMaskUp ? '110%' : applyOffsetY + 'px'}`);
           styles.push(`${prefix}stagger:${staggerDefault}s`);
           styles.push(`${prefix}duration:${durationDefault}s`);
           styles.push(`${prefix}opacity-start:${isMaskUp ? 1 : 0}`);
@@ -1108,7 +1108,7 @@ function applyStartStateFromStyles(el) {
     });
     // Mark text-reveal elements so the CSS opacity:1 !important override is lifted,
     // allowing GSAP to animate .tr-word from opacity:0
-    document.querySelectorAll('.text-reveal, .container-reveal, .container-reveal-block-curtain').forEach((el) => {
+    document.querySelectorAll('.text-reveal, .container-reveal, .container-reveal-block-curtain, .split-text-char-mask-up, .split-text-word-mask-up, .split-text-char-mask-up-scroll, .split-text-word-mask-up-scroll').forEach((el) => {
       el.setAttribute('data-supercraft-preview-play', 'yes');
     });
     if (window.initAllAnimations) {
@@ -1120,7 +1120,7 @@ function applyStartStateFromStyles(el) {
       }
     }, 150);
     setTimeout(() => {
-      document.querySelectorAll('.container-reveal-block-curtain').forEach((el) => {
+      document.querySelectorAll('.container-reveal-block-curtain, .split-text-char-mask-up, .split-text-word-mask-up, .split-text-char-mask-up-scroll, .split-text-word-mask-up-scroll').forEach((el) => {
         el.removeAttribute('data-supercraft-preview-play');
         const wrapper = el.querySelector('.cr-block-curtain-wrapper');
         if (wrapper) {

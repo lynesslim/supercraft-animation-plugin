@@ -106,10 +106,28 @@ document.addEventListener('DOMContentLoaded', function () {
           el.classList.contains('split-text-word-mask-up') ||
           el.classList.contains('split-text-word-mask-up-scroll');
 
+        const isMaskUpAnim =
+          el.classList.contains('split-text-word-mask-up') ||
+          el.classList.contains('split-text-word-mask-up-scroll') ||
+          el.classList.contains('split-text-char-mask-up') ||
+          el.classList.contains('split-text-char-mask-up-scroll');
+
         const split = new SplitType(textTarget, {
-          types: isWord ? 'words' : 'words, chars',
+          types: isMaskUpAnim
+            ? (isWord ? 'lines, words' : 'lines, words, chars')
+            : (isWord ? 'words' : 'words, chars'),
           whitespace: 'preserve',
         });
+
+        // Apply line-level masking for mask-up variants so multiline text is masked per line
+        if (isMaskUpAnim && split.lines?.length) {
+          split.lines.forEach((lineEl) => {
+            lineEl.style.overflow = 'hidden';
+            lineEl.style.display = 'block';
+            lineEl.style.paddingBottom = '0.15em';
+            lineEl.style.marginBottom = '-0.15em';
+          });
+        }
 
         // Preserve spacing and wrapping for words (char mode now includes words)
         if (split.words?.length) {
@@ -163,16 +181,10 @@ document.addEventListener('DOMContentLoaded', function () {
             ? parseFloat(opacityStartRaw)
             : 0;
 
-        const isMaskUpAnim =
-          el.classList.contains('split-text-word-mask-up') ||
-          el.classList.contains('split-text-word-mask-up-scroll') ||
-          el.classList.contains('split-text-char-mask-up') ||
-          el.classList.contains('split-text-char-mask-up-scroll');
-
         if (isMaskUpAnim) {
           offsetX = 0;
-          if (offsetY === '0px' || offsetY === '0' || !offsetY) {
-            offsetY = '115px';
+          if (offsetY === '0px' || offsetY === '0' || !offsetY || offsetY === '115px' || offsetY === '115') {
+            offsetY = '110%';
           }
           opacityStart = 1;
         }
@@ -3615,6 +3627,7 @@ const activeIdleTimelines = new Map();
         const splitMode = opts.splitMode || 'chars';
         const isWord = splitMode === 'words';
         const splitVariant = isWord ? (opts.splitVariantWord || 'fade-x') : (opts.splitVariantChar || 'fade-x');
+        const isMaskUp = (splitVariant === 'mask-up');
 
         targetEls.forEach((target, idx) => {
           const trigger = triggerEls[idx] || triggerEls[0] || target;
@@ -3623,7 +3636,9 @@ const activeIdleTimelines = new Map();
             : target.querySelector('.elementor-heading-title, h1, h2, h3, h4, h5, h6, p, span') || target;
 
           const split = new SplitType(textTarget, {
-            types: isWord ? 'words' : 'words, chars',
+            types: isMaskUp
+              ? (isWord ? 'lines, words' : 'lines, words, chars')
+              : (isWord ? 'words' : 'words, chars'),
             whitespace: 'preserve',
           });
 
@@ -3632,14 +3647,18 @@ const activeIdleTimelines = new Map();
 
           items.forEach((el) => {
             el.style.display = isWord ? 'inline-block' : 'inline-block';
-            if (splitVariant === 'mask-up') {
-              el.style.transform = 'translateY(115px)';
+            if (isMaskUp) {
+              el.style.transform = 'translateY(110%)';
             }
           });
 
-          if (splitVariant === 'mask-up') {
-            textTarget.style.clipPath = 'polygon(0 0, 100% 0, 100% 100%, 0% 100%)';
-            textTarget.style.webkitClipPath = 'polygon(0 0, 100% 0, 100% 100%, 0% 100%)';
+          if (isMaskUp && split.lines?.length) {
+            split.lines.forEach((lineEl) => {
+              lineEl.style.overflow = 'hidden';
+              lineEl.style.display = 'block';
+              lineEl.style.paddingBottom = '0.15em';
+              lineEl.style.marginBottom = '-0.15em';
+            });
           }
 
           let fromVars = { opacity: 0 };
@@ -3658,8 +3677,8 @@ const activeIdleTimelines = new Map();
             toVars.filter = 'blur(0px)';
           } else if (splitVariant === 'mask-up') {
             fromVars.opacity = 1;
-            fromVars.y = 115;
-            toVars.y = 0;
+            fromVars.y = '110%';
+            toVars.y = '0%';
           }
 
           const anim = gsap.fromTo(items, fromVars, createTriggerArgs(trigger, toVars));
