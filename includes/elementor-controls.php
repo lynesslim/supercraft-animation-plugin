@@ -1259,6 +1259,26 @@ $supercraft_controls_callback = function ($element, $section_id) {
     );
 
     $element->add_control(
+        'supercraft_fill_preset',
+        [
+            'label' => __('Preset', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::SELECT,
+            'default' => 'color-fill',
+            'options' => [
+                'color-fill' => __('Color Fill (Default)', 'supercraft-anim'),
+                'word-fade' => __('Word Fade', 'supercraft-anim'),
+                'blur-in' => __('Blur In', 'supercraft-anim'),
+                'rise-mask' => __('Rise from Mask', 'supercraft-anim'),
+                'letter-fade' => __('Letter by Letter', 'supercraft-anim'),
+            ],
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'scroll-fill-text',
+            ],
+        ]
+    );
+
+    $element->add_control(
         'supercraft_fill_start',
         [
             'label' => __('Scroll Start', 'supercraft-anim'),
@@ -1267,6 +1287,7 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'frontend_available' => false,
             'condition' => [
                 'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => 'color-fill',
             ],
         ]
     );
@@ -1280,6 +1301,7 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'frontend_available' => false,
             'condition' => [
                 'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => 'color-fill',
             ],
         ]
     );
@@ -1292,6 +1314,7 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'frontend_available' => false,
             'condition' => [
                 'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => 'color-fill',
             ],
         ]
     );
@@ -1306,6 +1329,79 @@ $supercraft_controls_callback = function ($element, $section_id) {
             'frontend_available' => false,
             'condition' => [
                 'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => 'color-fill',
+            ],
+        ]
+    );
+
+    $element->add_control(
+        'supercraft_fill_start_vh',
+        [
+            'label' => __('Start Position (%)', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'default' => 88,
+            'min' => 10,
+            'max' => 100,
+            'step' => 1,
+            'description' => __('Viewport height % where reveal starts (88 = near bottom).', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => ['word-fade', 'blur-in', 'rise-mask', 'letter-fade'],
+            ],
+        ]
+    );
+
+    $element->add_control(
+        'supercraft_fill_scroll_span',
+        [
+            'label' => __('Scroll Distance (%)', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'default' => 48,
+            'min' => 10,
+            'max' => 150,
+            'step' => 1,
+            'description' => __('Viewport height % added to element height for reveal travel (larger = slower).', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => ['word-fade', 'blur-in', 'rise-mask', 'letter-fade'],
+            ],
+        ]
+    );
+
+    $element->add_control(
+        'supercraft_fill_smoothing',
+        [
+            'label' => __('Smoothing', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'default' => 0.12,
+            'min' => 0.02,
+            'max' => 1,
+            'step' => 0.01,
+            'description' => __('Lerp factor per frame (smaller = softer lag, 1 = instant).', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => ['word-fade', 'blur-in', 'rise-mask', 'letter-fade'],
+            ],
+        ]
+    );
+
+    $element->add_control(
+        'supercraft_fill_spread',
+        [
+            'label' => __('Active Spread (units)', 'supercraft-anim'),
+            'type' => \Elementor\Controls_Manager::NUMBER,
+            'default' => '',
+            'min' => 0.5,
+            'max' => 30,
+            'step' => 0.5,
+            'description' => __('How many words/letters animate simultaneously. Leave blank for preset default (Fade 1.5, Blur 4, Rise 3, Letters 8).', 'supercraft-anim'),
+            'frontend_available' => false,
+            'condition' => [
+                'supercraft_anim_category' => 'scroll-fill-text',
+                'supercraft_fill_preset' => ['word-fade', 'blur-in', 'rise-mask', 'letter-fade'],
             ],
         ]
     );

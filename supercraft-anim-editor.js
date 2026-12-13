@@ -93,6 +93,11 @@ function applyStartStateFromStyles(el) {
     'video-gsap-scroll-scrub',
     'video-gsap-horizontal-scrub',
     'scroll-fill-text',
+    'scroll-fill-unit-reveal',
+    'scroll-fill-word-fade',
+    'scroll-fill-blur-in',
+    'scroll-fill-rise-mask',
+    'scroll-fill-letter-fade',
     'fade-left',
     'fade-right',
     'fade-up',
@@ -218,6 +223,15 @@ function applyStartStateFromStyles(el) {
       'data-split-forward-only',
       'data-reveal-forward-only',
       'data-scroll-fill-base',
+      'data-scroll-fill-preset',
+      'data-scroll-fill-start',
+      'data-scroll-fill-end',
+      'data-scroll-fill-line',
+      'data-scroll-fill-forward-only',
+      'data-scroll-fill-start-vh',
+      'data-scroll-fill-scroll-span',
+      'data-scroll-fill-smoothing',
+      'data-scroll-fill-spread',
       'data-supercraft-applied',
       'data-supercraft-named',
       'data-supercraft-name',
@@ -763,44 +777,69 @@ function applyStartStateFromStyles(el) {
         }
         break;
 
-      case 'scroll-fill-text':
+      case 'scroll-fill-text': {
         $el.addClass('scroll-fill-text');
-        const normalizeColor = (val, globalKey) => {
-          if (!val && !globalKey) return '';
-          if (typeof val === 'string') return val;
-          if (typeof val === 'object') {
-            if (val.color) return val.color;
-            if (val.value) return val.value;
-          }
-          if (globalKey) {
-            const cleaned = globalKey
-              .toString()
-              .replace(/^.*[=:]/, '')
-              .replace(/[^a-zA-Z0-9_-]/g, '');
-            if (cleaned) {
-              return `var(--e-global-color-${cleaned})`;
+        const fillPreset = settings.supercraft_fill_preset || 'color-fill';
+        const unitPresets = ['word-fade', 'blur-in', 'rise-mask', 'letter-fade'];
+        if (unitPresets.includes(fillPreset)) {
+          $el.addClass('scroll-fill-unit-reveal');
+          $el.addClass('scroll-fill-' + fillPreset);
+          $el.attr('data-scroll-fill-preset', fillPreset);
+          const unitAttrMap = {
+            supercraft_fill_start_vh: 'data-scroll-fill-start-vh',
+            supercraft_fill_scroll_span: 'data-scroll-fill-scroll-span',
+            supercraft_fill_smoothing: 'data-scroll-fill-smoothing',
+            supercraft_fill_spread: 'data-scroll-fill-spread',
+          };
+          Object.entries(unitAttrMap).forEach(([settingKey, attrName]) => {
+            const val = settings[settingKey];
+            if (val !== undefined && val !== '' && val !== null) {
+              $el.attr(attrName, val);
             }
+          });
+        } else {
+          $el.attr('data-scroll-fill-preset', 'color-fill');
+          const normalizeColor = (val, globalKey) => {
+            if (!val && !globalKey) return '';
+            if (typeof val === 'string') return val;
+            if (typeof val === 'object') {
+              if (val.color) return val.color;
+              if (val.value) return val.value;
+            }
+            if (globalKey) {
+              const cleaned = globalKey
+                .toString()
+                .replace(/^.*[=:]/, '')
+                .replace(/[^a-zA-Z0-9_-]/g, '');
+              if (cleaned) {
+                return `var(--e-global-color-${cleaned})`;
+              }
+            }
+            return '';
+          };
+          if (settings.supercraft_fill_start) {
+            styles.push(`--scroll-fill-start:${settings.supercraft_fill_start}`);
+            $el.attr('data-scroll-fill-start', settings.supercraft_fill_start);
           }
-          return '';
-        };
-        if (settings.supercraft_fill_start) {
-          styles.push(`--scroll-fill-start:${settings.supercraft_fill_start}`);
-          $el.attr('data-scroll-fill-start', settings.supercraft_fill_start);
+          if (settings.supercraft_fill_end) {
+            styles.push(`--scroll-fill-end:${settings.supercraft_fill_end}`);
+            $el.attr('data-scroll-fill-end', settings.supercraft_fill_end);
+          }
+          const globalKey = settings.__globals__ ? settings.__globals__.supercraft_fill_base : '';
+          const fillBase = normalizeColor(settings.supercraft_fill_base, globalKey);
+          if (fillBase) {
+            styles.push(`--scroll-fill-base:${fillBase}`);
+            $el.attr('data-scroll-fill-base', fillBase);
+          }
+          if (settings.supercraft_fill_line === 'yes') {
+            $el.attr('data-scroll-fill-line', 'yes');
+          }
         }
-        if (settings.supercraft_fill_end) {
-          styles.push(`--scroll-fill-end:${settings.supercraft_fill_end}`);
-          $el.attr('data-scroll-fill-end', settings.supercraft_fill_end);
-        }
-        const globalKey = settings.__globals__ ? settings.__globals__.supercraft_fill_base : '';
-        const fillBase = normalizeColor(settings.supercraft_fill_base, globalKey);
-        if (fillBase) {
-          styles.push(`--scroll-fill-base:${fillBase}`);
-          $el.attr('data-scroll-fill-base', fillBase);
-        }
-        if (settings.supercraft_fill_line === 'yes') {
-          $el.attr('data-scroll-fill-line', 'yes');
+        if (settings.supercraft_fill_forward === 'yes') {
+          $el.attr('data-scroll-fill-forward-only', 'true');
         }
         break;
+      }
       case 'text-reveal':
         $el.addClass('text-reveal');
         

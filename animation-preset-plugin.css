@@ -311,33 +311,74 @@ body:not(.elementor-editor-active) .blur-reveal {
    Some browsers normalize el.style.webkitBackgroundClip away.
    The actual gradient values are injected by JS; this ensures the
    clip mode sticks even if the browser drops the inline -webkit- prefix. */
-.scroll-fill-text .elementor-heading-title,
-.scroll-fill-text p,
-.scroll-fill-text h1,
-.scroll-fill-text h2,
-.scroll-fill-text h3,
-.scroll-fill-text h4,
-.scroll-fill-text h5,
-.scroll-fill-text h6 {
+.scroll-fill-text:not(.scroll-fill-unit-reveal) .elementor-heading-title,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) p,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h1,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h2,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h3,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h4,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h5,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h6 {
   -webkit-background-clip: text !important;
   background-clip: text !important;
 }
 
 /* Force child text elements to inherit transparent fill so
    Elementor's own color declarations don't override the effect */
-.scroll-fill-text p span,
-.scroll-fill-text p a,
-.scroll-fill-text p strong,
-.scroll-fill-text p em,
-.scroll-fill-text h1 span,
-.scroll-fill-text h2 span,
-.scroll-fill-text h3 span,
-.scroll-fill-text h4 span,
-.scroll-fill-text h5 span,
-.scroll-fill-text h6 span,
-.scroll-fill-text .elementor-heading-title span {
+.scroll-fill-text:not(.scroll-fill-unit-reveal) p span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) p a,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) p strong,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) p em,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h1 span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h2 span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h3 span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h4 span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h5 span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) h6 span,
+.scroll-fill-text:not(.scroll-fill-unit-reveal) .elementor-heading-title span {
   -webkit-text-fill-color: inherit !important;
   color: inherit !important;
+}
+
+/* Scroll Fill Text — Unit Reveal Presets */
+.scroll-fill-unit-reveal .sc-sf-w,
+.scroll-fill-unit-reveal .sc-sf-c {
+  display: inline-block;
+}
+
+.scroll-fill-unit-reveal .sc-sf-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* A. Word fade */
+.scroll-fill-word-fade .sc-sf-w {
+  opacity: calc(0.14 + 0.86 * var(--t, 1));
+}
+
+/* B. Blur in */
+.scroll-fill-blur-in .sc-sf-w {
+  opacity: var(--t, 1);
+  filter: blur(calc((1 - var(--t, 1)) * 14px));
+  transform: translateY(calc((1 - var(--t, 1)) * 0.25em));
+}
+
+/* C. Rise from a mask */
+.scroll-fill-rise-mask .sc-sf-m {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.scroll-fill-rise-mask .sc-sf-w {
+  transform: translateY(calc((1 - var(--t, 1)) * 115%));
+}
+
+/* D. Letter by letter */
+.scroll-fill-letter-fade .sc-sf-c {
+  opacity: calc(0.14 + 0.86 * var(--t, 1));
 }
 
 /* ================================

@@ -438,29 +438,52 @@ function supercraft_apply_attrs($element) {
             break;
 
         case 'scroll-fill-text':
+            $fillPreset = $settings['supercraft_fill_preset'] ?? 'color-fill';
+            $unitPresets = ['word-fade', 'blur-in', 'rise-mask', 'letter-fade'];
             $classes[] = 'scroll-fill-text';
-            if (!empty($settings['supercraft_fill_start'])) {
-                $styles[] = '--scroll-fill-start:' . esc_attr($settings['supercraft_fill_start']);
-                $data_attrs['data-scroll-fill-start'] = esc_attr($settings['supercraft_fill_start']);
+
+            if (in_array($fillPreset, $unitPresets, true)) {
+                $classes[] = 'scroll-fill-unit-reveal';
+                $classes[] = 'scroll-fill-' . $fillPreset;
+                $data_attrs['data-scroll-fill-preset'] = esc_attr($fillPreset);
+
+                $unitAttrMap = [
+                    'supercraft_fill_start_vh' => 'data-scroll-fill-start-vh',
+                    'supercraft_fill_scroll_span' => 'data-scroll-fill-scroll-span',
+                    'supercraft_fill_smoothing' => 'data-scroll-fill-smoothing',
+                    'supercraft_fill_spread' => 'data-scroll-fill-spread',
+                ];
+                foreach ($unitAttrMap as $settingKey => $attrName) {
+                    if (isset($settings[$settingKey]) && $settings[$settingKey] !== '' && $settings[$settingKey] !== null) {
+                        $data_attrs[$attrName] = esc_attr($settings[$settingKey]);
+                    }
+                }
+            } else {
+                $data_attrs['data-scroll-fill-preset'] = 'color-fill';
+                if (!empty($settings['supercraft_fill_start'])) {
+                    $styles[] = '--scroll-fill-start:' . esc_attr($settings['supercraft_fill_start']);
+                    $data_attrs['data-scroll-fill-start'] = esc_attr($settings['supercraft_fill_start']);
+                }
+                if (!empty($settings['supercraft_fill_end'])) {
+                    $styles[] = '--scroll-fill-end:' . esc_attr($settings['supercraft_fill_end']);
+                    $data_attrs['data-scroll-fill-end'] = esc_attr($settings['supercraft_fill_end']);
+                }
+                $baseColor = '';
+                if (!empty($settings['supercraft_fill_base'])) {
+                    $baseColor = supercraft_normalize_color($settings['supercraft_fill_base']);
+                }
+                if (empty($baseColor) && !empty($settings['__globals__']['supercraft_fill_base'])) {
+                    $baseColor = supercraft_global_css_var($settings['__globals__']['supercraft_fill_base']);
+                }
+                if (!empty($baseColor)) {
+                    $styles[] = '--scroll-fill-base:' . esc_attr($baseColor);
+                    $data_attrs['data-scroll-fill-base'] = esc_attr($baseColor);
+                }
+                if (!empty($settings['supercraft_fill_line'])) {
+                    $data_attrs['data-scroll-fill-line'] = 'yes';
+                }
             }
-            if (!empty($settings['supercraft_fill_end'])) {
-                $styles[] = '--scroll-fill-end:' . esc_attr($settings['supercraft_fill_end']);
-                $data_attrs['data-scroll-fill-end'] = esc_attr($settings['supercraft_fill_end']);
-            }
-            $baseColor = '';
-            if (!empty($settings['supercraft_fill_base'])) {
-                $baseColor = supercraft_normalize_color($settings['supercraft_fill_base']);
-            }
-            if (empty($baseColor) && !empty($settings['__globals__']['supercraft_fill_base'])) {
-                $baseColor = supercraft_global_css_var($settings['__globals__']['supercraft_fill_base']);
-            }
-            if (!empty($baseColor)) {
-                $styles[] = '--scroll-fill-base:' . esc_attr($baseColor);
-                $data_attrs['data-scroll-fill-base'] = esc_attr($baseColor);
-            }
-            if (!empty($settings['supercraft_fill_line'])) {
-                $data_attrs['data-scroll-fill-line'] = 'yes';
-            }
+
             if (!empty($settings['supercraft_fill_forward'])) {
                 $data_attrs['data-scroll-fill-forward-only'] = 'true';
             }

@@ -921,11 +921,49 @@ document.addEventListener('DOMContentLoaded', function () {
   /* ==========================================
      SCROLL FILL HEADINGS
      ========================================== */
+  const UNIT_FILL_SPREADS = {
+    'word-fade': 1.5,
+    'blur-in': 4,
+    'rise-mask': 3,
+    'letter-fade': 8,
+  };
+
+  function makeScrollFillSpan(cls, text) {
+    const s = document.createElement('span');
+    s.className = cls;
+    if (text) s.textContent = text;
+    return s;
+  }
+
+  function tokenizeForUnitReveal(root) {
+    const tokens = [];
+    const walk = (node) => {
+      if (!node) return;
+      if (node.nodeType === 3) {
+        const parts = node.textContent.trim().split(/\s+/).filter(Boolean);
+        parts.forEach((word) => tokens.push({ type: 'word', value: word }));
+      } else if (node.nodeType === 1) {
+        if (node.tagName === 'BR') {
+          tokens.push({ type: 'br' });
+        } else {
+          Array.from(node.childNodes).forEach(walk);
+        }
+      }
+    };
+    Array.from(root.childNodes).forEach(walk);
+    return tokens;
+  }
+
   function initScrollFillHeadings() {
     // "scroll-fill-text" is on the widget or any wrapper
     const wrappers = gsap.utils.toArray('.scroll-fill-text');
 
     wrappers.forEach((wrapper) => {
+      if (typeof wrapper._scrollFillCleanup === 'function') {
+        wrapper._scrollFillCleanup();
+        wrapper._scrollFillCleanup = null;
+      }
+
       // Kill any previous trigger so we can rebuild with updated settings
       if (wrapper._scrollFillTrigger) {
         wrapper._scrollFillTrigger.kill();
@@ -938,6 +976,152 @@ document.addEventListener('DOMContentLoaded', function () {
             st.kill();
           }
         });
+      }
+
+      const presetAttr = (wrapper.dataset.scrollFillPreset || '').trim();
+      const unitPreset = Object.prototype.hasOwnProperty.call(UNIT_FILL_SPREADS, presetAttr)
+        ? presetAttr
+        : (wrapper.classList.contains('scroll-fill-word-fade') ? 'word-fade'
+          : wrapper.classList.contains('scroll-fill-blur-in') ? 'blur-in'
+          : wrapper.classList.contains('scroll-fill-rise-mask') ? 'rise-mask'
+          : wrapper.classList.contains('scroll-fill-letter-fade') ? 'letter-fade'
+          : null);
+
+      if (unitPreset) {
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (isEditor || reducedMotion) {
+          return;
+        }
+
+        const el =
+          wrapper.querySelector('.elementor-heading-title') ||
+          wrapper.querySelector('h1, h2, h3, h4, h5, h6, p, .elementor-icon-box-title, .elementor-icon-box-description') ||
+          wrapper.querySelector('.elementor-widget-container') ||
+          wrapper;
+
+        if (el._scSfOriginalHtml === undefined) {
+          el._scSfOriginalHtml = el.innerHTML;
+        } else {
+          el.innerHTML = el._scSfOriginalHtml;
+        }
+
+        const tokens = tokenizeForUnitReveal(el);
+        el.textContent = '';
+
+        const units = [];
+        let needSpace = false;
+
+        tokens.forEach((tok) => {
+          if (tok.type === 'br') {
+            el.appendChild(document.createElement('br'));
+            needSpace = false;
+            return;
+          }
+          if (needSpace) {
+            el.append(' ');
+          }
+          if (unitPreset === 'letter-fade') {
+            const group = makeScrollFillSpan('sc-sf-word');
+            Array.from(tok.value).forEach((ch) => {
+              const c = makeScrollFillSpan('sc-sf-c', ch);
+              group.appendChild(c);
+              units.push(c);
+            });
+            el.appendChild(group);
+          } else if (unitPreset === 'rise-mask') {
+            const w = makeScrollFillSpan('sc-sf-w', tok.value);
+            const mask = makeScrollFillSpan('sc-sf-m');
+            mask.appendChild(w);
+            el.appendChild(mask);
+            units.push(w);
+          } else {
+            const w = makeScrollFillSpan('sc-sf-w', tok.value);
+            el.appendChild(w);
+            units.push(w);
+          }
+          needSpace = true;
+        });
+
+        if (!units.length) {
+          return;
+        }
+
+        const parsedStartVh = parseFloat(wrapper.dataset.scrollFillStartVh);
+        const startVh = (Number.isFinite(parsedStartVh) ? parsedStartVh : 88) / 100;
+
+        const parsedScrollSpan = parseFloat(wrapper.dataset.scrollFillScrollSpan);
+        const scrollSpan = (Number.isFinite(parsedScrollSpan) ? parsedScrollSpan : 48) / 100;
+
+        const parsedSmoothing = parseFloat(wrapper.dataset.scrollFillSmoothing);
+        const smoothing = Number.isFinite(parsedSmoothing)
+          ? Math.max(0.01, Math.min(1, parsedSmoothing))
+          : 0.12;
+
+        const parsedSpread = parseFloat(wrapper.dataset.scrollFillSpread);
+        const spread = (Number.isFinite(parsedSpread) && parsedSpread > 0)
+          ? parsedSpread
+          : UNIT_FILL_SPREADS[unitPreset];
+
+        const forwardVal = (wrapper.dataset.scrollFillForwardOnly || '').trim().toLowerCase();
+        const lockForward = forwardVal === 'true' || forwardVal === '1' || forwardVal === 'yes';
+
+        const clamp01 = (n) => Math.max(0, Math.min(1, n));
+        let now = 0;
+        let maxGoal = 0;
+        let running = false;
+        let rafId = null;
+
+        function frame() {
+          rafId = null;
+          const r = el.getBoundingClientRect();
+          const vh = window.innerHeight || document.documentElement.clientHeight;
+          const denom = Math.max(1, r.height + vh * scrollSpan);
+          let goal = clamp01((vh * startVh - r.top) / denom);
+          if (lockForward) {
+            maxGoal = Math.max(maxGoal, goal);
+            goal = maxGoal;
+          }
+          now += (goal - now) * smoothing;
+          if (Math.abs(goal - now) < 0.001) {
+            now = goal;
+          }
+          const head = now * (units.length + spread - 1);
+          for (let i = 0; i < units.length; i++) {
+            units[i].style.setProperty('--t', clamp01((head - i) / spread).toFixed(3));
+          }
+          if (now !== goal) {
+            rafId = requestAnimationFrame(frame);
+          } else {
+            running = false;
+          }
+        }
+
+        function wake() {
+          if (!running) {
+            running = true;
+            rafId = requestAnimationFrame(frame);
+          }
+        }
+
+        window.addEventListener('scroll', wake, { passive: true });
+        window.addEventListener('resize', wake);
+        window.addEventListener('load', wake);
+        wrapper._scrollFillCleanup = function () {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          running = false;
+          window.removeEventListener('scroll', wake);
+          window.removeEventListener('resize', wake);
+          window.removeEventListener('load', wake);
+          if (el._scSfOriginalHtml !== undefined) {
+            el.innerHTML = el._scSfOriginalHtml;
+          }
+        };
+        wrapper.dataset.scrollFillInit = 'true';
+        wake();
+        return;
       }
 
       // Try to find an inner text element (prioritize actual text elements, not containers)
@@ -4056,6 +4240,10 @@ const activeIdleTimelines = new Map();
       if (el._supercraftVideoCleanup) {
         el._supercraftVideoCleanup();
         delete el._supercraftVideoCleanup;
+      }
+      if (typeof el._scrollFillCleanup === 'function') {
+        el._scrollFillCleanup();
+        delete el._scrollFillCleanup;
       }
       delete el.dataset.scrollTransformInit;
       delete el.dataset.scrollTransformScrubInit;
